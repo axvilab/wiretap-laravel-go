@@ -6,7 +6,7 @@ their queries, jobs, commands, logs and errors.
 
 ## Installation
 
-You need Laravel Go 0.4 and a
+You need Laravel Go 0.4 or later and a
 [running Wiretap server](https://github.com/axvilab/wiretap/blob/master/docs/start/installation.md).
 
 ```bash
@@ -122,7 +122,7 @@ so nothing is lost as the process exits.
 
 ## Not collected
 
-Laravel Go 0.4 has no hook for these, so they are left out:
+Laravel Go has no hook for these, so they are left out:
 
 - **Query values and their types.** The query listener gets only the SQL with placeholders. The
   server tells an N+1 loop by repetition from the same place.
