@@ -2,6 +2,16 @@
 
 Wiretap's server has [its own](https://github.com/axvilab/wiretap/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+### Security
+- The text of a database error is sent without the values the database repeats in it, such as `Duplicate entry '...' for key 'users.email'` or
+  `invalid input syntax for type integer: "..."`: in exceptions, failed jobs, scheduled tasks and log lines, wrapped errors included.
+  Before, they were sent. The SQLSTATE, the names of tables, columns and constraints and the SQL with its placeholders stay. The message
+  of a trigger or a procedure of your own becomes `***`.
+
+If your users' data is private, look over what your Wiretap server already keeps: older traces may hold these values.
+
 ## 0.2.2 - 2026-12-22
 
 - The module has its own repository and a new path: `github.com/axvilab/wiretap-laravel-go`, in place of

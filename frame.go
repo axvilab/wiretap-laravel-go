@@ -178,6 +178,7 @@ func (f *frame) finish(s *settings, r redactor) *finished {
 	}
 	f.attributes["pid"] = os.Getpid()
 	r.redact(f.attributes)
+	cleanErrors(f.attributes)
 	truncate(f.attributes, s.maxStringBytes)
 
 	trace := traceOut{
@@ -191,7 +192,7 @@ func (f *frame) finish(s *settings, r redactor) *finished {
 		Status:       f.status,
 		StartedAt:    unixSeconds(f.started),
 		DurationMS:   milliseconds(time.Since(f.started)),
-		Error:        truncateText(f.err, s.maxStringBytes),
+		Error:        truncateText(withoutDatabaseValues(f.err), s.maxStringBytes),
 		Attributes:   f.attributes,
 	}
 
@@ -201,13 +202,14 @@ func (f *frame) finish(s *settings, r redactor) *finished {
 		if span.failed {
 			status = "error"
 		}
+		cleanErrors(span.attributes)
 		truncate(span.attributes, s.maxStringBytes)
 		spans = append(spans, spanOut{
 			TraceID:      f.traceID,
 			SpanID:       newSpanID(),
 			ParentSpanID: f.spanID,
 			Kind:         span.kind,
-			Name:         truncateText(span.name, s.maxStringBytes),
+			Name:         truncateText(withoutDatabaseValues(span.name), s.maxStringBytes),
 			StartedAt:    unixSeconds(span.startedAt),
 			DurationMS:   max(milliseconds(span.duration), 0),
 			Status:       status,

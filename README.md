@@ -86,6 +86,11 @@ Values of secret keys become `***` before anything leaves the app: `*password*`,
 `set-cookie`, `*credit_card*`, `*card_number*`, `cvv`, `cvc`, in headers, query strings and log
 fields. Case and `-`/`_` don't matter, so `*api_key*` covers `X-Api-Key`.
 
+The text of a database error is sent without the values the database repeats in it: `Duplicate entry
+'ann@example.com' for key 'users.email'` becomes `Duplicate entry '***' for key 'users.email'`. The
+names of tables, columns and constraints stay, and so does the SQL: a value written into it instead
+of bound is sent.
+
 ## What is collected
 
 | Kind | What is kept | From |
