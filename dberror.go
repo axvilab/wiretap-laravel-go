@@ -17,7 +17,7 @@ var databaseMarks = []string{
 // message matches one of the lines of a group at most.
 var databaseValues = [][]databaseValue{
 	// MySQL
-	{replace(`(Duplicate entry )'.*'( for key )`, `$1'***'$2`)},
+	{replace(`(Duplicate entry )'.*'( for key )`, `$1'***'$2`), replace(`(Duplicate entry )'.*`, `$1'***'`)},
 	{replace(`( value: )'.*'( for (?:column|function) )`, `$1'***'$2`), replace(`( value: )'.*'`, `$1'***'`)},
 	{replace(`( string )'.*'( from )`, `$1'***'$2`)},
 	{replace(`( out of range in )'.*'`, `$1'***'`)},
@@ -27,6 +27,9 @@ var databaseValues = [][]databaseValue{
 	{{regexp.MustCompile(`(?s) near ".*"`), nearWord}},
 	{replace(`: ".*"`, `: "***"`)},
 	{replace(`(value )".*"( is out of range| for )`, `$1"***"$2`)},
+	// The same in a text written with %q or as JSON.
+	{replace(`: \\".*\\"`, `: \"***\"`)},
+	{replace(`(value )\\".*\\"( is out of range| for )`, `$1\"***\"$2`)},
 	{
 		replace(`(Key \([^=]*\)=)\(.*\)( already exists| is not present in table | is still referenced from table )`, `$1(***)$2`),
 		replace(`(Key \([^=]*\)=)\(.*`, `$1(***)`),
@@ -57,10 +60,15 @@ func withoutDatabaseValues(text string) string {
 		return text
 	}
 
-	sql := ""
+	// What follows the SQL is read apart: a joined error may repeat the value there.
 	if at := strings.LastIndex(text, " (SQL: "); at >= 0 {
-		text, sql = text[:at], text[at:]
+		return replaceValues(text[:at]) + replaceValues(text[at:])
 	}
+
+	return replaceValues(text)
+}
+
+func replaceValues(text string) string {
 	for _, group := range databaseValues {
 		for _, value := range group {
 			if value.pattern.MatchString(text) {
@@ -70,7 +78,7 @@ func withoutDatabaseValues(text string) string {
 		}
 	}
 
-	return text + sql
+	return text
 }
 
 func fromDatabase(text string) bool {
