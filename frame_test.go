@@ -52,6 +52,30 @@ func TestSampledOutTracesAreNotSent(t *testing.T) {
 	}
 }
 
+func TestWhatFailedIsSentWhateverTheSample(t *testing.T) {
+	s := testSettings()
+	s.sample = 0
+	status := func(code int) func(*frame) { return func(f *frame) { f.status = &code } }
+	for _, c := range []struct {
+		name, kind string
+		set        func(*frame)
+		sent       bool
+	}{
+		{"a failed job", kindJob, func(f *frame) { f.err = "Boom" }, true},
+		{"a reported error", kindJob, func(f *frame) { f.spans = append(f.spans, recorded{kind: spanException}) }, true},
+		{"a server error", kindRequest, status(500), true},
+		{"a page not found", kindRequest, status(404), false},
+		{"a failed command", kindCommand, status(1), true},
+		{"a command that worked", kindCommand, status(0), false},
+	} {
+		f := newFrame(c.kind, "x")
+		c.set(f)
+		if sent := f.finish(&s, newRedactor(nil)) != nil; sent != c.sent {
+			t.Errorf("%s: sent %v, want %v", c.name, sent, c.sent)
+		}
+	}
+}
+
 func TestAFrameContinuesATraceparent(t *testing.T) {
 	f := newFrame(kindJob, "")
 	f.continueFrom("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")

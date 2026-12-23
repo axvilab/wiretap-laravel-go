@@ -20,6 +20,7 @@ type settings struct {
 	// timeout is WIRETAP_TIMEOUT_MS: how long one send may take.
 	timeout time.Duration
 	// sample is WIRETAP_SAMPLE, the share of traces sent, chosen by trace id as the server does.
+	// A request, job or command that failed is always sent.
 	sample float64
 	// maxEvents is WIRETAP_MAX_EVENTS: spans kept per trace; more are only counted.
 	maxEvents int

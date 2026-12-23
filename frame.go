@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -169,7 +170,7 @@ func (f *frame) finish(s *settings, r redactor) *finished {
 		return nil
 	}
 	f.done = true
-	if !keeps(f.traceID, s.sample) {
+	if !f.failed() && !keeps(f.traceID, s.sample) {
 		return nil
 	}
 
@@ -273,6 +274,21 @@ func isHex(part string, size int) bool {
 	_, err := hex.DecodeString(part)
 
 	return err == nil
+}
+
+// failed reports whether the frame ended badly: such a frame is sent whatever the share.
+func (f *frame) failed() bool {
+	if f.err != "" || slices.ContainsFunc(f.spans, func(span recorded) bool { return span.kind == spanException }) {
+		return true
+	}
+	if f.status == nil {
+		return false
+	}
+	if f.kind == kindRequest {
+		return *f.status >= 500
+	}
+
+	return *f.status != 0
 }
 
 // keeps reports whether a trace is kept when only rate of them are: the same choice as the
